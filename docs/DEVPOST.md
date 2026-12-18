@@ -20,7 +20,7 @@ python, fastapi, uvicorn, anthropic, claude, claude-opus, multi-agent, llm-agent
 
 ## Try it out links
 
-* Live demo: [your Render or Hugging Face URL]
+* Live demo: https://rackwarden.onrender.com (free plan: allow up to a minute for a cold start; click the mode badge to run the Claude crew with your own key)
 * Code: https://github.com/brandosabatini/rackwarden
 
 ---
@@ -54,7 +54,9 @@ of a 24-server, 3-rack data centre or from your own Alertmanager. A correlator f
 
 Judges can break the data centre themselves from the console: eight faults, including one where an attacker
 has planted a prompt injection in the nginx logs. The crew flags it, treats it as data, and fixes the real problem.
-Every step streams live, and every evidence ID opens the raw tool output.
+Every step streams live, and every evidence ID opens the raw tool output. The public demo runs free in deterministic
+runbook mode; click the mode badge and paste your own Anthropic key to switch your workspace to the Claude crew (the key
+stays in memory for your workspace only and is never stored or logged).
 
 ## How we built it
 

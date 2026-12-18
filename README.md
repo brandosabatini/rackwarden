@@ -13,7 +13,7 @@ is verified before the incident closes.
 | | |
 |---|---|
 | Live demo | https://rackwarden.onrender.com (free instance: the first visit after idle takes up to a minute to wake) |
-| Demo video | _add the YouTube/Vimeo link here_ |
+| Demo video | [docs/demo/rackwarden-demo.mp4](docs/demo/rackwarden-demo.mp4) (2:43, captioned, recorded from the real console by `scripts/record_demo.py`) |
 | Stack | Python 3.12, FastAPI, Claude Opus 5.5 (Anthropic Messages API), SQLite, vanilla JS |
 | Tests | 75 tests (`pytest`), lint clean (`ruff`), run on every push by GitHub Actions |
 

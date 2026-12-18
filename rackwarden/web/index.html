@@ -15,7 +15,7 @@
     <small>evidence-gated on-call crew</small>
   </div>
   <div class="hdr-right">
-    <span id="mode" class="badge">…</span>
+    <button id="mode" class="badge" title="Choose how the crew thinks">…</button>
     <span id="chain" class="badge" title="Tamper-evident audit chain">ledger …</span>
     <span id="clock" class="clock" title="Simulated UTC time (15x real time)">--:--:--</span>
     <button id="btn-pause" class="ghost" title="Pause/resume the simulated clock">Pause</button>
@@ -64,6 +64,22 @@
     </div>
   </section>
 </main>
+
+<dialog id="keybox">
+  <form method="dialog" id="key-form">
+    <h3>Run the Claude crew with your own key</h3>
+    <p class="hint">This demo runs free in deterministic runbook mode. Paste an Anthropic API key to switch <b>your workspace</b> to the
+      LLM crew. The key stays in this server's memory for your workspace only: it is never written to disk, logged, or shown again,
+      and it is dropped when the workspace expires. Usage is billed to your key and capped by the per-incident budget.</p>
+    <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+    <p id="key-msg" class="hint"></p>
+    <div class="key-actions">
+      <button type="button" id="key-forget" class="ghost">Use runbook mode</button>
+      <button type="button" id="key-close" class="ghost">Close</button>
+      <button type="button" id="key-save">Use my key</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="modal">
   <form method="dialog"><button class="close" aria-label="Close">✕</button></form>

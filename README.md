@@ -52,6 +52,10 @@ policy-as-code, and only when the proposal cites evidence that the guard can ver
    If verification fails, the commander gets the failure as feedback and tries again (up to 3 attempts), then escalates.
 8. **Scribe** writes a blameless postmortem from the ledger.
 
+**Bring your own key.** The public demo costs its host nothing: it runs in runbook mode, and any visitor can click the
+mode badge and paste their own Anthropic key to switch *their* workspace to the Claude crew. The key is held in memory for
+that workspace only, never written to disk or logged, and validated with a free model-list call before use.
+
 If the LLM is unavailable (no key, budget spent, refusal, or three API failures trip the circuit breaker),
 the same incident continues in **deterministic runbook mode** with the same tools, guard and verifier.
 

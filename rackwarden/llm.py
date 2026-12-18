@@ -207,15 +207,18 @@ class AnthropicRunner:
 
     name = "anthropic"
 
-    def __init__(self, cfg: LLMConfig, client: Any | None = None) -> None:
+    def __init__(self, cfg: LLMConfig, client: Any | None = None, api_key: str | None = None) -> None:
         self.cfg = cfg
         self.budget = Budget(cfg.daily_budget_usd)
         self.breaker = CircuitBreaker()
-        self._injected = client is not None
+        # A visitor-supplied key lives only in this object, in memory, for one workspace.
+        self.visitor_key = api_key is not None
+        self._injected = client is not None or api_key is not None
         if client is None:
             import anthropic
 
-            client = anthropic.AsyncAnthropic(timeout=cfg.timeout_s, max_retries=2)
+            kw = {"api_key": api_key} if api_key is not None else {}
+            client = anthropic.AsyncAnthropic(timeout=cfg.timeout_s, max_retries=2, **kw)
         self.client = client
 
     @staticmethod

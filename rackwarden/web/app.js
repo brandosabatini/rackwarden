@@ -55,11 +55,17 @@ function scheduleDetail() { clearTimeout(detailTimer); detailTimer = setTimeout(
 
 async function loadInfo() {
   state.info = await api("/api/info");
-  const m = $("#mode");
-  if (state.info.mode === "llm") { m.className = "badge llm"; m.textContent = `LLM crew · ${state.info.model}`; }
-  else { m.className = "badge runbook"; m.textContent = "Runbook mode (no LLM key)"; }
+  setMode({ mode: state.info.mode, model: state.info.model, source: state.info.mode === "llm" ? "server" : null });
   $("#scenarios").innerHTML = state.info.scenarios.map((s) =>
     `<button class="scn ${s.key === "log_injection" ? "danger" : ""}" data-scn="${esc(s.key)}" title="${esc(s.description)}"><b>${esc(s.title)}</b></button>`).join("");
+}
+
+function setMode(llm) {
+  const m = $("#mode");
+  if (llm.mode === "llm") {
+    m.className = "badge llm";
+    m.textContent = `LLM crew · ${llm.model}${llm.source === "visitor" ? " · your key" : ""}`;
+  } else { m.className = "badge runbook"; m.textContent = "Runbook mode · add your key"; }
 }
 
 async function refreshChain() {
@@ -76,6 +82,7 @@ async function refreshWs() {
   try { w = await api(`/api/workspaces/${state.ws}`); } catch (e) { if (e.status === 404) await ensureWorkspace(true); return; }
   $("#clock").textContent = w.sim_time.replace("T", " ").replace("Z", " UTC");
   $("#btn-pause").textContent = w.paused ? "Resume" : "Pause";
+  if (w.llm) setMode(w.llm);
   const alertsByHost = {};
   for (const a of w.alerts) (alertsByHost[a.labels.instance] ||= []).push(a);
   const racks = {};
@@ -242,6 +249,22 @@ function alertBox(msg) { $("#modal-body").innerHTML = `<p>${esc(msg)}</p>`; $("#
 
 $("#btn-pause").onclick = async () => { await api(`/api/workspaces/${state.ws}/pause`, { method: "POST", body: "{}" }); refreshWs(); };
 $("#btn-ff").onclick = async () => { await api(`/api/workspaces/${state.ws}/advance`, { method: "POST", body: JSON.stringify({ minutes: 5 }) }); refreshWs(); };
+$("#mode").onclick = () => { $("#key-msg").textContent = ""; $("#keybox").showModal(); $("#key-input").focus(); };
+$("#key-close").onclick = () => $("#keybox").close();
+$("#key-save").onclick = async () => {
+  const input = $("#key-input"), msg = $("#key-msg");
+  msg.textContent = "Checking the key with Anthropic…";
+  try {
+    const r = await api(`/api/workspaces/${state.ws}/llm-key`, { method: "POST", body: JSON.stringify({ key: input.value }) });
+    input.value = "";
+    setMode(r); msg.textContent = ""; $("#keybox").close();
+  } catch (e) { msg.textContent = e.message; }
+};
+$("#key-forget").onclick = async () => {
+  $("#key-input").value = "";
+  const r = await api(`/api/workspaces/${state.ws}/llm-key`, { method: "DELETE" });
+  setMode({ mode: r.mode, model: state.info.model, source: r.mode === "llm" ? "server" : null }); $("#keybox").close();
+};
 $("#btn-new").onclick = async () => { await ensureWorkspace(true); refreshWs(); $("#detail").innerHTML = ""; };
 
 (async function boot() {

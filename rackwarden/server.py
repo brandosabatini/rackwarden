@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 import time
 from collections import Counter
 
@@ -25,6 +26,7 @@ from .sim.scenarios import SCENARIOS
 from .workspace import FINAL, WorkspaceRegistry
 
 WEB_DIR = os.path.join(os.path.dirname(__file__), "web")
+KEY_RE = re.compile(r"sk-ant-[A-Za-z0-9_\-]{20,200}")
 TICK_SECONDS = float(os.getenv("RACKWARDEN_TICK_SECONDS", "1.0"))
 
 
@@ -57,6 +59,7 @@ def create_app(store: Store | None = None, runner: AnthropicRunner | None = None
     app.state.store = store
     app.state.runner = runner
     last_inject: dict[str, float] = {}
+    last_key: dict[str, float] = {}
 
     app.include_router(build_router(lambda ws: registry.get(ws).fleet))
 
@@ -115,7 +118,38 @@ def create_app(store: Store | None = None, runner: AnthropicRunner | None = None
             "incidents": [{k: d[k] for k in ("id", "title", "status", "severity", "mode", "hosts")}
                           for d in sorted(ws.incidents.values(), key=lambda d: d["opened_sim_t"], reverse=True)],
             "faults": ws.faults, "grades": ws.grades(), "tickets": f.tickets[-20:],
+            "llm": {"mode": "llm" if ws.runner else "runbook",
+                    "model": ws.runner.cfg.model if ws.runner else None,
+                    "source": None if not ws.runner else ("visitor" if getattr(ws.runner, "visitor_key", False) else "server"),
+                    "spent_usd": round(ws.runner.budget.spent, 4) if ws.runner else 0.0},
         }
+
+    @app.post("/api/workspaces/{ws_id}/llm-key")
+    async def set_visitor_key(ws_id: str, body: dict = Body(...)):
+        """Bring your own Anthropic key: kept in memory for this workspace only, never stored or logged."""
+        ws = ws_or_404(ws_id)
+        if os.getenv("RACKWARDEN_ALLOW_VISITOR_KEYS", "1") != "1":
+            raise HTTPException(403, "this deployment does not accept visitor keys")
+        key = str(body.get("key", "")).strip()
+        if not KEY_RE.fullmatch(key):
+            raise HTTPException(422, "that does not look like an Anthropic API key (sk-ant-...)")
+        now = time.time()
+        if now - last_key.get(ws_id, 0) < 5:
+            raise HTTPException(429, "one key check every 5 seconds, please")
+        last_key[ws_id] = now
+        candidate = AnthropicRunner(LLMConfig.from_env(), api_key=key)
+        try:
+            await candidate.client.models.list(limit=1)
+        except Exception as e:  # noqa: BLE001 - report the class only, never the request
+            raise HTTPException(400, f"Anthropic rejected the key ({type(e).__name__})") from None
+        ws.runner = candidate
+        return {"ok": True, "mode": "llm", "model": candidate.cfg.model, "source": "visitor"}
+
+    @app.delete("/api/workspaces/{ws_id}/llm-key")
+    def clear_visitor_key(ws_id: str):
+        ws = ws_or_404(ws_id)
+        ws.runner = runner
+        return {"ok": True, "mode": "llm" if runner else "runbook"}
 
     @app.post("/api/workspaces/{ws_id}/inject")
     def inject_fault(ws_id: str, body: dict = Body(...)):

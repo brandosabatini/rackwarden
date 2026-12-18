@@ -102,3 +102,12 @@ dialog .close { float: right; background: transparent; border: none; font-size: 
 .metrics { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
 .metrics b { color: var(--text); font-weight: 600; }
 @media (max-width: 1200px) { main { grid-template-columns: 1fr; height: auto; } .col { overflow: visible; } }
+
+button.badge { background: transparent; cursor: pointer; font: inherit; font-size: 12px; }
+button.badge:hover { filter: brightness(1.25); }
+#keybox { max-width: 520px; }
+#keybox h3 { margin: 0 0 8px; }
+#key-input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: #0b1220; color: inherit; font-family: ui-monospace, monospace; }
+#key-msg { min-height: 1.2em; color: var(--warn); }
+.key-actions { display: flex; gap: 8px; justify-content: flex-end; }

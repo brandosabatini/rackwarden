@@ -157,3 +157,46 @@ def test_tools_ledger_and_injection_flag(run, app):
             assert not err and json.loads(out)["data"]["deploys"]
             assert ctx.calls == 5
     run(go())
+
+
+def test_visitor_key_is_validated_scoped_and_never_echoed(run, app, monkeypatch):
+    import rackwarden.server as server_mod
+
+    class FakeModels:
+        async def list(self, limit=1):
+            if self.key.endswith("bad"):
+                raise RuntimeError("authentication_error")
+            return []
+
+    class FakeRunner(server_mod.AnthropicRunner):
+        def __init__(self, cfg, client=None, api_key=None):
+            models = FakeModels()
+            models.key = api_key
+            super().__init__(cfg, client=type("C", (), {"models": models})(), api_key=None)
+            self.visitor_key = True
+
+    monkeypatch.setattr(server_mod, "AnthropicRunner", FakeRunner)
+    good, bad = "sk-ant-api03-" + "a" * 40, "sk-ant-api03-" + "b" * 37 + "bad"
+
+    async def go():
+        async with client(app) as c:
+            ws = (await c.post("/api/workspaces", json={"seed": 1})).json()["id"]
+            assert (await c.post(f"/api/workspaces/{ws}/llm-key", json={"key": "hello"})).status_code == 422
+            r = await c.post(f"/api/workspaces/{ws}/llm-key", json={"key": bad})
+            assert r.status_code == 400 and bad not in r.text
+            assert (await c.post(f"/api/workspaces/{ws}/llm-key", json={"key": good})).status_code == 429
+    run(go())
+
+    async def go2():
+        async with client(app) as c:
+            ws = (await c.post("/api/workspaces", json={"seed": 3})).json()["id"]
+            other = (await c.post("/api/workspaces", json={"seed": 4})).json()["id"]
+            r = await c.post(f"/api/workspaces/{ws}/llm-key", json={"key": good})
+            assert r.status_code == 200 and good not in r.text and r.json()["source"] == "visitor"
+            mine = (await c.get(f"/api/workspaces/{ws}")).json()["llm"]
+            assert mine["mode"] == "llm" and mine["source"] == "visitor"
+            assert (await c.get(f"/api/workspaces/{other}")).json()["llm"]["mode"] == "runbook"
+            assert (await c.get("/api/info")).json()["mode"] == "runbook"
+            assert (await c.delete(f"/api/workspaces/{ws}/llm-key")).json()["mode"] == "runbook"
+            assert (await c.get(f"/api/workspaces/{ws}")).json()["llm"]["mode"] == "runbook"
+    run(go2())

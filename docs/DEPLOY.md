@@ -34,6 +34,10 @@ docker run -d --restart unless-stopped -p 80:8000 \
 
 ## Protecting your API budget on a public demo
 
+* The cheapest option is to set no key at all. The demo runs in runbook mode for free, and visitors who want the Claude
+  crew paste their own key in the console (mode badge, top right). Visitor keys stay in memory for one workspace and are
+  never stored or logged. Set `RACKWARDEN_ALLOW_VISITOR_KEYS=0` to disable this.
+
 * `RACKWARDEN_DAILY_BUDGET_USD` caps total spend per UTC day; after that the crew switches to runbook mode
   and the console says so.
 * `RACKWARDEN_INCIDENT_BUDGET_USD` caps each incident.

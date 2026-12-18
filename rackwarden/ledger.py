@@ -64,7 +64,8 @@ class Store:
 
     def add_evidence(self, ws: str, incident_id: str, agent: str, tool: str, args: dict, result: Any,
                      subjects: list[str], t_sim: float) -> str:
-        body = {"tool": tool, "args": args, "result": result, "t_sim": t_sim}
+        # the incident is part of the address: identical observations in two incidents are two pieces of evidence
+        body = {"ws": ws, "incident_id": incident_id, "tool": tool, "args": args, "result": result, "t_sim": t_sim}
         digest = sha256(canonical(body))
         eid = "ev-" + digest[:10]
         with self._lock:
@@ -80,7 +81,7 @@ class Store:
         if not row:
             return None
         return {
-            "id": row["id"], "incident_id": row["incident_id"], "agent": row["agent"], "tool": row["tool"],
+            "id": row["id"], "ws": row["ws"], "incident_id": row["incident_id"], "agent": row["agent"], "tool": row["tool"],
             "args": json.loads(row["args"]), "result": json.loads(row["result"]),
             "subjects": json.loads(row["subjects"]), "t_sim": row["t_sim"], "digest": row["digest"],
         }
@@ -89,7 +90,8 @@ class Store:
         ev = self.get_evidence(eid)
         if not ev:
             return False
-        body = {"tool": ev["tool"], "args": ev["args"], "result": ev["result"], "t_sim": ev["t_sim"]}
+        body = {"ws": ev["ws"], "incident_id": ev["incident_id"], "tool": ev["tool"], "args": ev["args"],
+                "result": ev["result"], "t_sim": ev["t_sim"]}
         digest = sha256(canonical(body))
         return digest == ev["digest"] and eid == "ev-" + digest[:10]
 

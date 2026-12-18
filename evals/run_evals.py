@@ -141,10 +141,10 @@ async def main() -> None:
         commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
     except Exception:
         commit = "uncommitted"
-    meta = {"date": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M"), "commit": commit,
+    meta = {"date": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M"), "commit": commit,
             "model": runner.cfg.model if runner else None, "seeds": args.seeds, "scenarios": args.scenarios}
     os.makedirs(args.out, exist_ok=True)
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d-%H%M")
     with open(os.path.join(args.out, f"{args.mode}-{stamp}.json"), "w") as fh:
         json.dump({"meta": meta, "runs": rows}, fh, indent=1)
     md = summarize(rows, args.mode, meta)

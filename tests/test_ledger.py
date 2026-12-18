@@ -44,3 +44,13 @@ def test_events_and_incidents_roundtrip():
     s.save_incident("ws", {"id": "INC-1", "status": "resolved"})
     assert s.get_incident("INC-1")["status"] == "resolved"
     assert len(s.list_incidents("ws")) == 1 and s.get_incident("nope") is None
+
+
+def test_same_observation_in_two_incidents_gets_two_ids():
+    """Regression: evidence must be addressed per incident, or one incident's ledger hides another's."""
+    s = Store()
+    a = s.add_evidence("ws1", "INC-1", "logs", "cmdb_host", {"host": "r1-n01"}, {"x": 1}, ["r1-n01"], 5.0)
+    b = s.add_evidence("ws2", "INC-9", "logs", "cmdb_host", {"host": "r1-n01"}, {"x": 1}, ["r1-n01"], 5.0)
+    assert a != b
+    assert s.get_evidence(a)["incident_id"] == "INC-1" and s.get_evidence(b)["incident_id"] == "INC-9"
+    assert s.verify_evidence(a) and s.verify_evidence(b)

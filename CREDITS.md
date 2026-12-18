@@ -43,3 +43,8 @@ Hackathon during the submission window (December 2026). No starter template was 
 ## Assistance
 
 The author built the project with help from Claude (Anthropic) as a coding assistant.
+
+## Demo video music
+
+The background music in `docs/demo/rackwarden-demo.mp4` is original: it was composed and synthesized by
+`scripts/compose_music.py` (numpy only, no samples or third-party recordings), so it needs no license.

@@ -117,3 +117,25 @@ class SimActionBackend:
         receipt = {"t": f.t, "action": action, "params": params, "actor": actor, "detail": detail}
         f.actions.append(receipt)
         return {"ok": True, "detail": detail, "sim_time": f.iso(f.t)}
+
+
+class DryRunActionBackend:
+    """Shadow mode: validate and record what would be done, change nothing.
+
+    Used when RackWarden is pointed at real infrastructure for a pilot: the crew investigates
+    live Prometheus/Redfish data and proposes guarded plans, humans keep their hands on the keys.
+    """
+
+    dry_run = True
+
+    def __init__(self) -> None:
+        self.actions: list[dict] = []
+
+    def execute(self, action: str, params: dict, actor: str = "rackwarden") -> dict:
+        if action not in ACTION_SPECS:
+            raise ActionError(f"unknown action {action!r}")
+        missing = [p for p in ACTION_SPECS[action]["params"] if not params.get(p)]
+        if missing:
+            raise ActionError(f"missing parameters {missing}")
+        self.actions.append({"action": action, "params": params, "actor": actor})
+        return {"ok": True, "dry_run": True, "detail": f"DRY RUN: would {action} {params}"}

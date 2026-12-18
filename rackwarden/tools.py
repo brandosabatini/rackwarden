@@ -40,6 +40,17 @@ class Endpoints:
     cmdb: str
 
     @classmethod
+    def external_from_env(cls) -> Endpoints | None:
+        """Real backends for shadow mode, e.g. RACKWARDEN_PROMETHEUS_URL=http://prometheus:9090."""
+        import os
+
+        prom = os.getenv("RACKWARDEN_PROMETHEUS_URL")
+        if not prom:
+            return None
+        return cls(prometheus=prom.rstrip("/"), redfish=os.getenv("RACKWARDEN_REDFISH_URL", "").rstrip("/"),
+                   logs=os.getenv("RACKWARDEN_LOGS_URL", "").rstrip("/"), cmdb=os.getenv("RACKWARDEN_CMDB_URL", "").rstrip("/"))
+
+    @classmethod
     def for_twin(cls, ws: str, base: str = "http://twin") -> Endpoints:
         root = f"{base}/sim/{ws}"
         return cls(prometheus=f"{root}/prometheus", redfish=root, logs=f"{root}/logs", cmdb=f"{root}/cmdb")

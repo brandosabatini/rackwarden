@@ -9,6 +9,7 @@ const chips = (html) => html.replace(/\bev-[0-9a-f]{10}\b/g, (m) => `<span class
 const AGENT_COLORS = { triage: "#60a5fa", metrics: "#2dd4bf", hardware: "#fb923c", logs: "#a78bfa", commander: "#f472b6",
   guard: "#fbbf24", executor: "#34d399", verifier: "#22d3ee", scribe: "#94a3b8", human: "#f97316", orchestrator: "#64748b",
   correlator: "#64748b" };
+const ROLE_SHORT = { web: "web", db: "db", compute: "cmp", storage: "sto" };
 const STEPS = ["triaging", "investigating", "planning", "executing", "verifying"];
 
 const state = { ws: null, info: null, selected: null, tab: "trace", detail: null, es: null, refreshTimer: null };
@@ -58,7 +59,7 @@ async function loadInfo() {
   if (state.info.mode === "llm") { m.className = "badge llm"; m.textContent = `LLM crew · ${state.info.model}`; }
   else { m.className = "badge runbook"; m.textContent = "Runbook mode (no LLM key)"; }
   $("#scenarios").innerHTML = state.info.scenarios.map((s) =>
-    `<button class="scn ${s.key === "log_injection" ? "danger" : ""}" data-scn="${esc(s.key)}"><b>${esc(s.title)}</b><span>${esc(s.description)}</span></button>`).join("");
+    `<button class="scn ${s.key === "log_injection" ? "danger" : ""}" data-scn="${esc(s.key)}" title="${esc(s.description)}"><b>${esc(s.title)}</b></button>`).join("");
 }
 
 async function refreshChain() {
@@ -84,8 +85,8 @@ async function refreshWs() {
       !h.powered ? "off" : "", alertsByHost[h.name] ? "alerting" : ""].join(" ");
     const svc = Object.entries(h.services).map(([n, s]) => `${n} ${s.version}${s.up ? "" : " DOWN"}${s.log_level === "debug" ? " DEBUG" : ""}`).join("\n");
     return `<div class="${cls}" title="${esc(h.name)} · ${esc(h.role)} · ${esc(h.ip)}\n${esc(svc)}\nfan profile: ${esc(h.fan_profile)}">
-      <div class="n"><span>${esc(h.name)}</span><span class="r">${esc(h.role)}</span></div>
-      <div class="m">${h.cpu_c.toFixed(0)}°C · /var ${h.var_used_pct.toFixed(0)}%${h.drained ? " · drained" : ""}</div></div>`;
+      <div class="n"><span>${esc(h.name)}</span><span class="r">${esc(ROLE_SHORT[h.role] || h.role)}</span></div>
+      <div class="m">${h.cpu_c.toFixed(0)}°C<br>/var ${h.var_used_pct.toFixed(0)}%${h.drained ? " · drained" : ""}</div></div>`;
   }).join("")}</div>`).join("");
   $("#fleet-meta").textContent = `${w.hosts.length} hosts · seed ${w.seed}`;
   $("#alert-count").textContent = w.alerts.length ? `(${w.alerts.length})` : "";
@@ -174,7 +175,7 @@ function renderDetail() {
   const d = state.detail; if (!d) return;
   const i = d.incident;
   const idx = STEPS.indexOf(i.status === "awaiting_approval" ? "executing" : i.status);
-  const final = ["resolved", "mitigated", "escalated", "failed"].includes(i.status);
+  const final = ["resolved", "mitigated", "escalated", "failed", "proposed"].includes(i.status);
   const stepper = STEPS.map((s, k) => `<span class="step ${final || k < idx ? "done" : k === idx ? "now" : ""}">${s}</span>`).join("") +
     `<span class="step ${final ? "now" : ""}">${final ? esc(i.status) : "done"}</span>`;
   const u = i.usage || {}, m = i.metrics || {};
@@ -197,7 +198,7 @@ function renderDetail() {
       ${chips(`<p><b>Root cause:</b> ${esc(a.plan.root_cause)} <span class="muted">(confidence ${Math.round((a.plan.confidence || 0) * 100)}%)</span> ${esc((a.plan.root_cause_citations || []).join(" "))}</p>`)}
       ${(a.decisions || []).map((x) => `<div class="card ${esc(x.verdict)}"><div class="head"><span><code>${esc(x.action)}</code> ${esc(JSON.stringify(x.params))}</span><span class="verdict ${esc(x.verdict)}">${esc(x.verdict)}</span></div>
         ${chips(`<div class="muted">${esc(x.rationale)} · cites ${esc((x.citations || []).join(" "))}</div>`)}
-        <div class="muted">guard: ${esc((x.reasons || []).join("; "))} [${esc((x.rules || []).join(", "))}]${x.approved_by ? ` · approved by ${esc(x.approved_by)}` : ""}</div>
+        <div class="muted">guard: ${esc((x.reasons || []).join("; "))} [${esc((x.rules || []).join(", "))}]${x.approved_by ? ` · approved by ${esc(x.approved_by)}` : ""}${x.deferrals ? ` · <span style="color:var(--info)">deferred ${x.deferrals}× by the progressive-rollout rule, then allowed after a canary check</span>` : ""}</div>
         ${x.result ? chips(`<div>→ ${esc(x.result)} ${esc(x.receipt || "")}</div>`) : ""}</div>`).join("")}
       ${a.verification ? `<h3>Verification ${a.verification.passed ? "✓" : "✗"}</h3>${(a.verification.checks || []).map((c) => chips(`<div class="mono">${c.ok ? "✓" : "✗"} ${esc(c.description)} · ${esc(c.promql)} (expect ${esc(c.expect)}) ${esc(c.evidence_id)}</div>`)).join("")}
         ${(a.verification.failures || []).length ? `<div class="mono" style="color:var(--warn)">${esc(JSON.stringify(a.verification.failures))}</div>` : ""}

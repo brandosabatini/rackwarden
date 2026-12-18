@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="_base.css">
+<style>
+.grid { position: relative; height: 900px; }
+.abs { position: absolute; }
+svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.lane { position: absolute; border: 1px dashed #1f2a40; border-radius: 18px; }
+.lane > span { position: absolute; top: -11px; left: 18px; background: #070b14; padding: 0 8px; color: #7d8aa5; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
+</style></head><body><div class="canvas">
+<h1>RackWarden architecture</h1>
+<div class="sub">LLM agents propose. A deterministic guard disposes. Every claim and action is pinned to content-addressed evidence.</div>
+<div class="grid">
+  <div class="lane" style="left:0;top:20px;width:300px;height:860px"><span>Signals</span></div>
+  <div class="lane" style="left:330px;top:20px;width:900px;height:620px"><span>Agent crew (Claude Opus 5.5, adaptive thinking, structured outputs)</span></div>
+  <div class="lane" style="left:1260px;top:20px;width:244px;height:860px"><span>Infrastructure</span></div>
+  <div class="lane" style="left:330px;top:670px;width:900px;height:210px"><span>Trust layer</span></div>
+
+  <div id="alerts" class="abs box" style="left:20px;top:50px;width:260px"><h3>Alert rules (PromQL)</h3><p>10 Prometheus-style rules with <span class="mono">for:</span> durations. Alertmanager webhook format.</p></div>
+  <div id="corr" class="abs box" style="left:20px;top:190px;width:260px"><h3>Correlator</h3><p>Groups alerts by host and dependency tier (web → db) into one incident; links recurrences.</p></div>
+  <div id="orch" class="abs box" style="left:20px;top:330px;width:260px"><h3>Orchestrator</h3><p>State machine: triage → parallel investigation → plan → guard → execute → verify (soak) → retry ≤3 → postmortem.</p></div>
+  <div id="console" class="abs box" style="left:20px;top:510px;width:260px"><h3>Web console + API</h3><p>FastAPI, SSE live trace, approvals, evidence viewer. Per-visitor isolated workspaces.</p></div>
+  <div id="selfobs" class="abs box" style="left:20px;top:660px;width:260px"><h3>Self-observability</h3><p><span class="mono">/metrics</span> for Prometheus: incidents, guard verdicts, tool calls, LLM spend.</p></div>
+
+  <div id="triage" class="abs box c-triage" style="left:350px;top:50px;width:260px"><h3>Triage lead</h3><p>Severity, scope, hypotheses; dispatches only the specialists that can change the decision.</p><span class="tag">effort: low</span></div>
+  <div id="metrics" class="abs box c-metrics" style="left:350px;top:220px;width:260px"><h3>Metrics investigator</h3><p>Writes its own PromQL: trends, deriv, predict_linear, peer comparison.</p><span class="tag mono">promql_query</span><span class="tag mono">promql_range</span></div>
+  <div id="hw" class="abs box c-hw" style="left:350px;top:370px;width:260px"><h3>Hardware investigator</h3><p>Redfish: fans, PSUs, DIMM ECC, NIC CRC, SEL.</p><span class="tag mono">redfish_get</span><span class="tag mono">cmdb_host</span></div>
+  <div id="logs" class="abs box c-logs" style="left:350px;top:505px;width:260px"><h3>Logs &amp; changes</h3><p>Error signatures × deploy/flag history. Flags prompt injection.</p><span class="tag mono">read_logs</span><span class="tag mono">deploy_history</span></div>
+
+  <div id="cmd" class="abs box c-cmd" style="left:660px;top:220px;width:250px"><h3>Incident commander</h3><p>Root cause + minimal plan, each action citing evidence about its target; PromQL verification checks.</p><span class="tag">effort: high</span></div>
+  <div id="ver" class="abs box c-ver" style="left:660px;top:420px;width:250px"><h3>Verifier</h3><p>Soak in sim time, run the plan's checks, confirm alerts cleared, audit claims against raw evidence.</p></div>
+  <div id="scribe" class="abs box c-scribe" style="left:960px;top:50px;width:250px"><h3>Scribe</h3><p>Blameless postmortem from the ledger and timeline.</p></div>
+  <div id="guard" class="abs box c-guard" style="left:960px;top:220px;width:250px"><h3>Policy guard (code, not a model)</h3><p>Catalog · params · evidence gate · rate limits · freeze · protected roles · blast radius. allow / defer / approval / deny.</p></div>
+  <div id="exec" class="abs box c-exec" style="left:960px;top:420px;width:250px"><h3>Executor</h3><p>Idempotent actions, progressive rollout with canary halt, human approvals with timeout.</p></div>
+
+  <div id="ledger" class="abs box c-ledger" style="left:350px;top:700px;width:420px"><h3>Evidence ledger</h3><p>Every tool result stored as <span class="mono">ev-</span>sha256(ws, incident, tool, args, result, t). Agents must cite IDs; the guard re-verifies integrity before acting.</p></div>
+  <div id="audit" class="abs box c-ledger" style="left:790px;top:700px;width:420px"><h3>Hash-chained audit log</h3><p>Guard verdicts, approvals, executions, status changes: <span class="mono">h = sha256(prev ‖ entry)</span>. Tampering breaks the chain at a known link.</p></div>
+
+  <div id="prom" class="abs box c-twin" style="left:1278px;top:50px;width:208px"><h3>Prometheus API</h3><p>query, query_range, label values (PromQL subset engine).</p></div>
+  <div id="redfish" class="abs box c-twin" style="left:1278px;top:200px;width:208px"><h3>DMTF Redfish</h3><p>Systems, Chassis Thermal/Power, Memory, NICs, SEL.</p></div>
+  <div id="logsapi" class="abs box c-twin" style="left:1278px;top:350px;width:208px"><h3>Logs + CMDB</h3><p>journald search, inventory, dependencies, deploy history.</p></div>
+  <div id="twin" class="abs box c-twin" style="left:1278px;top:500px;width:208px"><h3>Digital twin</h3><p>24 servers, 3 racks: thermal, memory, disk, DB-pool physics; 8 fault scenarios with hidden ground truth.</p></div>
+  <div id="swap" class="abs box" style="left:1278px;top:700px;width:208px;border-color:#1d5c47"><h3 style="color:#34d399">Swap for real</h3><p>Point the tools at your Prometheus, Redfish aggregator and log store: same HTTP contracts.</p></div>
+
+  <svg class="wires" id="wires"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6f96"/></marker></defs></svg>
+<script>
+const E=[["alerts","corr","v"],["corr","orch","v"],["orch","triage","h"],["triage","metrics","v"],
+ ["metrics","cmd","h"],["hw","cmd","h"],["logs","cmd","h"],["cmd","guard","h"],["guard","exec","v"],
+ ["exec","ver","hl",1],["ver","cmd","v-up"],["guard","scribe","v-up",1],["exec","twin","h"],["metrics","prom","hc"],
+ ["hw","redfish","hc"],["logs","logsapi","hc"]];
+const g=document.getElementById("wires"), base=document.querySelector(".grid").getBoundingClientRect();
+const R=id=>{const r=document.getElementById(id).getBoundingClientRect();return{l:r.left-base.left,r:r.right-base.left,t:r.top-base.top,b:r.bottom-base.top,cx:(r.left+r.right)/2-base.left,cy:(r.top+r.bottom)/2-base.top}};
+for(const [f,t,k,dash] of E){const a=R(f),b=R(t);let d;
+ if(k==="v")d=`M${a.cx} ${a.b} L${a.cx} ${b.t-2}`;
+ else if(k==="v-up")d=`M${b.cx} ${a.t} L${b.cx} ${b.b+2}`;
+ else if(k==="h")d=`M${a.r} ${a.cy} C${a.r+30} ${a.cy} ${b.l-30} ${b.cy} ${b.l-2} ${b.cy}`;
+ else if(k==="hl")d=`M${a.l} ${a.cy} L${b.r+2} ${b.cy}`;
+ else if(k==="hc"){continue;}
+ const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);p.setAttribute("stroke","#5b6f96");
+ p.setAttribute("stroke-width","1.7");p.setAttribute("fill","none");p.setAttribute("marker-end","url(#a)");if(dash)p.setAttribute("stroke-dasharray","5 4");g.appendChild(p);}
+</script>
+</div></div></body></html>

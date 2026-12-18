@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="_base.css">
+<style>
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: grid; grid-template-columns: 34px 1fr 150px; gap: 12px; align-items: center; }
+.num { width: 30px; height: 30px; border-radius: 50%; background: #17120a; border: 1px solid #7c5410; color: #fbbf24; display: grid; place-items: center; font-weight: 700; }
+.out { font-size: 12.5px; text-align: center; padding: 6px; border-radius: 8px; }
+.deny { color: #f87171; background: #2a1212; border: 1px solid #7a2a2a; }
+.appr { color: #fbbf24; background: #221a0a; border: 1px solid #7c5410; }
+.defer { color: #60a5fa; background: #0d1a2e; border: 1px solid #1e3a63; }
+.allow { color: #34d399; background: #0b2a20; border: 1px solid #1d5c47; }
+h2 { font-size: 18px; margin: 0 0 14px; color: #c9d5ea; }
+.sm { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.state { display: flex; align-items: center; gap: 10px; }
+.state .box { flex: 1; padding: 10px 14px; }
+.arrow { color: #5b6f96; text-align: center; font-size: 18px; line-height: 1; }
+.ends { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+</style></head><body><div class="canvas">
+<h1>Guardrails and incident lifecycle</h1>
+<div class="sub">The model can propose anything. Only catalogued, evidenced, in-policy actions run, and every run is verified.</div>
+<div class="cols">
+ <div>
+  <h2>Policy guard: checks in order (policy.yaml)</h2>
+  <div class="stack">
+   <div class="row"><div class="num">1</div><div class="box"><h3>Action catalog</h3><p>Unknown or destructive verbs (wipe_disk, power_off, disable_alerting) never reach the executor.</p></div><div class="out deny">deny</div></div>
+   <div class="row"><div class="num">2</div><div class="box"><h3>Parameters</h3><p>Required params present; target host exists in the inventory.</p></div><div class="out deny">deny</div></div>
+   <div class="row"><div class="num">3</div><div class="box"><h3>Evidence gate</h3><p>≥1 citation; every ID exists in <i>this</i> incident's ledger, passes sha256 re-verification, and at least one concerns the target.</p></div><div class="out deny">deny</div></div>
+   <div class="row"><div class="num">4</div><div class="box"><h3>Rate limits</h3><p>Same action on same target ≤2/hour (loops are not fixes); ≤20 actions per incident.</p></div><div class="out deny">deny</div></div>
+   <div class="row"><div class="num">5</div><div class="box"><h3>Change freeze</h3><p>Non-low-risk actions inside a freeze window need a human.</p></div><div class="out appr">require approval</div></div>
+   <div class="row"><div class="num">6</div><div class="box"><h3>Risk and protected roles</h3><p>reboot_host always; disruptive actions on database hosts.</p></div><div class="out appr">require approval</div></div>
+   <div class="row"><div class="num">7</div><div class="box"><h3>Blast radius</h3><p>≤25% of a rack drained; ≤3 hosts of one service changed per 180 s, with a canary health check between batches.</p></div><div class="out defer">approval / defer</div></div>
+   <div class="row"><div class="num">✓</div><div class="box" style="border-color:#1d5c47"><h3 style="color:#34d399">Execute</h3><p>Idempotent action, receipt stored as evidence, verdict and execution appended to the hash chain.</p></div><div class="out allow">allow</div></div>
+  </div>
+ </div>
+ <div>
+  <h2>Incident state machine</h2>
+  <div class="sm">
+   <div class="state"><div class="box c-scribe"><h3>open</h3><p>Correlator groups firing alerts by host and dependency tier.</p></div></div>
+   <div class="arrow">↓</div>
+   <div class="state"><div class="box c-triage"><h3>triaging</h3><p>Severity, scope, hypotheses, which specialists to dispatch.</p></div></div>
+   <div class="arrow">↓</div>
+   <div class="state"><div class="box c-metrics"><h3>investigating (parallel)</h3><p>metrics ‖ hardware ‖ logs, each with its own tools; all results ledgered.</p></div></div>
+   <div class="arrow">↓</div>
+   <div class="state"><div class="box c-cmd"><h3>planning → executing</h3><p>Commander plan → guard verdict per action → executor; approvals pause here (awaiting_approval).</p></div></div>
+   <div class="arrow">↓</div>
+   <div class="state"><div class="box c-ver"><h3>verifying</h3><p>Soak in sim time, plan's PromQL checks, incident alerts cleared (or declared persistent with an open ticket), claims audit. Fail → back to planning with the failure as feedback (max 3).</p></div></div>
+   <div class="arrow">↓</div>
+   <div class="ends">
+    <div class="box c-exec"><h3>resolved</h3><p>Fixed and verified.</p></div>
+    <div class="box c-ver"><h3>mitigated</h3><p>Safe; hardware ticket open.</p></div>
+    <div class="box c-guard"><h3>escalated</h3><p>Handed to a human with the evidence.</p></div>
+   </div>
+   <div class="box" style="margin-top:6px"><p><b style="color:#fbbf24">Degraded mode:</b> no key, budget spent, refusal or 3 API failures (circuit breaker) → the same incident continues with deterministic runbooks, same tools, same guard.</p></div>
+  </div>
+ </div>
+</div></div></body></html>

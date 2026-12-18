@@ -164,6 +164,12 @@ class IncidentRunner:
                 return
             self.status("executing")
             executed = await self.execute(plan, attempt)
+            if self.ws.shadow:
+                self.emit("orchestrator", "shadow", {"note": "shadow mode: plan validated by the guard and recorded; "
+                                                             "nothing was changed"})
+                await self.write_postmortem()
+                self.close("proposed")
+                return
             if not executed:
                 feedback.append(f"Attempt {n}: no action was executed. Guard/human verdicts: "
                                 + "; ".join(f"{d['action']}@{d['params'].get('host')}: {d['verdict']} "
@@ -253,6 +259,7 @@ class IncidentRunner:
             pa = ProposedAction(item.get("action", ""), params, item.get("citations") or [], item.get("rationale", ""))
             rec = {"action": pa.action, "params": params, "citations": pa.citations, "rationale": pa.rationale}
             approved_by = None
+            deferrals = 0
             for _ in range(12):
                 d = self.ws.guard.check(pa, self.doc["id"], self.ws.fleet.t, approved=approved_by is not None)
                 self.emit("guard", "verdict", {"action": pa.action, "params": params, **d.to_dict()})
@@ -265,6 +272,7 @@ class IncidentRunner:
                         d.verdict = "deny"
                         d.reasons.append(f"rollout halted: canary hosts unhealthy: {', '.join(unhealthy)}")
                         break
+                    deferrals += 1
                     self.emit("executor", "rollout_wait", {"seconds": d.retry_after})
                     await self.ws.advance(d.retry_after)
                     continue
@@ -279,7 +287,8 @@ class IncidentRunner:
                     approved_by = ans["by"]
                     continue
                 break
-            rec.update({"verdict": d.verdict, "reasons": d.reasons, "rules": d.rules, "approved_by": approved_by})
+            rec.update({"verdict": d.verdict, "reasons": d.reasons, "rules": d.rules, "approved_by": approved_by,
+                        "deferrals": deferrals})
             if d.verdict == "allow":
                 try:
                     receipt = self.ws.backend.execute(pa.action, params, actor="rackwarden")

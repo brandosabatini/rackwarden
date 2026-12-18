@@ -1,0 +1,17 @@
+# One-click deploy on Render: New + > Blueprint > pick this repository.
+services:
+  - type: web
+    name: rackwarden
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false          # paste your key in the Render dashboard; leave empty for runbook mode
+      - key: RACKWARDEN_MODEL
+        value: claude-opus-5-5
+      - key: RACKWARDEN_DAILY_BUDGET_USD
+        value: "15"
+      - key: RACKWARDEN_INCIDENT_BUDGET_USD
+        value: "2"

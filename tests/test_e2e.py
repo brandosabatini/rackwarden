@@ -196,3 +196,14 @@ def test_human_approval_flow(run):
     assert not any(a["action"] == "reboot_host" for a in ws.fleet.actions)
     kinds = [a["kind"] for a in app.state.store.audit_for(doc["id"])]
     assert "human_decision" in kinds
+
+
+def test_shadow_mode_changes_nothing(run, monkeypatch):
+    monkeypatch.setenv("RACKWARDEN_EXECUTOR", "dryrun")
+    app = create_app(store=Store(), runner=None, start_ticker=False)
+    ws = run(drive(app, "disk_fill"))
+    doc = next(iter(ws.incidents.values()))
+    assert ws.shadow and doc["status"] == "proposed"
+    assert ws.fleet.actions == [] and len(ws.backend.actions) == 2  # recorded, not applied
+    assert ws.grades()[0]["resolved"] is False
+    assert all(d["result"].startswith("DRY RUN") for d in doc["attempts"][0]["decisions"])

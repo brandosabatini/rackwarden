@@ -20,12 +20,12 @@ from .ledger import Store
 from .llm import AnthropicRunner
 from .sim.alerts import AlertEvaluator, AlertState
 from .sim.fleet import Fleet
-from .sim.ops import SimActionBackend
+from .sim.ops import DryRunActionBackend, SimActionBackend
 from .sim.promql import Evaluator
 from .sim.scenarios import SCENARIOS, grade, inject
 from .tools import Endpoints
 
-FINAL = {"resolved", "mitigated", "escalated", "failed"}
+FINAL = {"resolved", "mitigated", "escalated", "failed", "proposed"}
 TIER = {"web": "web-tier", "db": "web-tier"}
 
 
@@ -51,9 +51,13 @@ class Workspace:
         self.client_factory = client_factory
         self.fleet = Fleet(seed=seed if seed is not None else secrets.randbelow(10_000))
         self.alerts = AlertEvaluator(Evaluator(self.fleet.tsdb))
-        self.backend = SimActionBackend(self.fleet)
+        external = Endpoints.external_from_env()
+        self.shadow = external is not None or os.getenv("RACKWARDEN_EXECUTOR") == "dryrun"
+        self.backend = DryRunActionBackend() if self.shadow else SimActionBackend(self.fleet)
         self.guard = Guard(policy, store, FleetInventory(self.fleet))
-        self.endpoints = Endpoints.for_twin(ws_id)
+        self.endpoints = external or Endpoints.for_twin(ws_id)
+        if external is not None:  # talk to real systems over the network, not to the in-process twin
+            self.client_factory = lambda: httpx.AsyncClient(timeout=20.0)
         self.auto_respond = auto_respond
         self.approval_mode = approval_mode  # human | auto_deny | auto_approve
         self.verify_wait_s = verify_wait_s

@@ -58,7 +58,7 @@ async def metrics(tb: Toolbox, alerts: list[dict]) -> dict:
                 if s["labels"].get("instance") == a["labels"].get("instance")]
         if hits:
             findings.append({"claim": f"{a['labels']['alertname']} confirmed on {a['labels'].get('instance')} "
-                                      f"(value {hits[0]['value']})", "citations": [r["evidence_id"]],
+                                      f"(value {float(hits[0]['value']):.4g})", "citations": [r["evidence_id"]],
                              "confidence": 0.9})
         facts["alerts"].append({"alertname": a["labels"]["alertname"], "host": a["labels"].get("instance"),
                                 "service": a["labels"].get("service"), "evidence": r["evidence_id"],

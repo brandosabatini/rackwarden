@@ -17,9 +17,12 @@ def latest(mode: str) -> str | None:
 
 def body(path: str) -> str:
     lines = open(path).read().splitlines()
-    keep = [ln for ln in lines if ln.startswith(("|", "**", "- Commit", "- Model", "- Runs", "Guard verdicts", "Total LLM"))]
+    meta = [ln for ln in lines if ln.startswith(("- Commit", "- Model", "- Runs"))]
+    table = [ln for ln in lines if ln.startswith("|")]
+    summary = [ln for ln in lines if ln.startswith(("**", "Guard verdicts", "Total LLM"))]
     rel = os.path.relpath(path, ROOT)
-    return "\n".join(keep) + f"\n\nSource: [`{rel}`]({rel})"
+    blocks = ["\n".join(meta), "\n".join(table), "\n\n".join(summary), f"Source: [`{rel}`]({rel})"]
+    return "\n\n".join(b for b in blocks if b)
 
 
 def main() -> None:

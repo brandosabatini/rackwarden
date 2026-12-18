@@ -1,5 +1,7 @@
 # RackWarden
 
+[![CI](https://github.com/brandosabatini/rackwarden/actions/workflows/ci.yml/badge.svg)](https://github.com/brandosabatini/rackwarden/actions/workflows/ci.yml)
+
 **An evidence-gated, multi-agent on-call crew for data-centre incidents.**
 Claude agents triage alerts, investigate Prometheus, Redfish BMCs, logs and deploy history in parallel,
 and propose a fix. A deterministic policy guard decides what may run. Every claim and every action
@@ -13,7 +15,7 @@ is verified before the incident closes.
 | Live demo | _add the deployed URL here_ |
 | Demo video | _add the YouTube/Vimeo link here_ |
 | Stack | Python 3.12, FastAPI, Claude Opus 5.5 (Anthropic Messages API), SQLite, vanilla JS |
-| Tests | 75 tests (`pytest`), lint clean (`ruff`) |
+| Tests | 75 tests (`pytest`), lint clean (`ruff`), run on every push by GitHub Actions |
 
 ---
 

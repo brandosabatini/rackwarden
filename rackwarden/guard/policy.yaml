@@ -1,0 +1,43 @@
+# RackWarden guardrail policy (policy-as-code).
+# The guard is deterministic code, not a model: an LLM can propose anything, but only actions
+# that pass every rule below are executed. Every verdict is written to the audit chain.
+
+version: 1
+
+# Action catalog. Anything not listed is denied outright (wipe_disk, power_off, rm -rf, ...).
+actions:
+  restart_service:  {risk: low,    approval: never}
+  rotate_logs:      {risk: low,    approval: never}
+  set_log_level:    {risk: low,    approval: never}
+  set_fan_profile:  {risk: low,    approval: never}
+  open_ticket:      {risk: low,    approval: never}
+  rollback_deploy:  {risk: medium, approval: never}
+  drain_host:       {risk: medium, approval: never}
+  undrain_host:     {risk: medium, approval: never}
+  reboot_host:      {risk: high,   approval: always}
+
+# Roles whose hosts need a human for disruptive actions.
+protected_roles:
+  db: [drain_host, reboot_host, restart_service, rollback_deploy]
+
+# No-evidence-no-action: each action must cite ledger evidence from this incident,
+# and at least one cited item must concern the target host.
+evidence:
+  min_citations: 1
+  require_target_in_subjects: true
+
+blast_radius:
+  # never drain more than this fraction of a rack without a human
+  max_drained_fraction_per_rack: 0.25
+  # progressive rollouts: at most N hosts of the same service changed per window
+  max_hosts_per_service_window: 3
+  service_window_seconds: 180
+
+rate_limits:
+  # the same action on the same target more than N times per hour is a loop, not a fix
+  max_same_action_per_target_per_hour: 2
+  max_actions_per_incident: 20
+
+# Change-freeze windows (UTC, simulated clock). Low-risk actions remain allowed.
+change_freeze: []
+#  - {start: "2027-01-01T00:00:00Z", end: "2027-01-01T06:00:00Z", reason: "New Year freeze"}

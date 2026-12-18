@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RackWarden · evidence-gated on-call crew</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f172a'/><path d='M8 9h16v4H8zM8 15h16v4H8zM8 21h16v4H8z' fill='%2334d399'/></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#0b1220"/><path d="M8 8h16v4H8zM8 14h16v4H8zM8 20h16v4H8z" fill="#34d399"/><circle cx="21" cy="10" r="1.2" fill="#0b1220"/><circle cx="21" cy="16" r="1.2" fill="#0b1220"/><circle cx="21" cy="22" r="1.2" fill="#0b1220"/></svg>
+    <span>RackWarden</span>
+    <small>evidence-gated on-call crew</small>
+  </div>
+  <div class="hdr-right">
+    <span id="mode" class="badge">…</span>
+    <span id="chain" class="badge" title="Tamper-evident audit chain">ledger …</span>
+    <span id="clock" class="clock" title="Simulated UTC time (15x real time)">--:--:--</span>
+    <button id="btn-pause" class="ghost" title="Pause/resume the simulated clock">Pause</button>
+    <button id="btn-ff" class="ghost" title="Fast-forward the simulation by 5 minutes">+5 min</button>
+    <button id="btn-new" class="ghost" title="Start a fresh fleet">New fleet</button>
+  </div>
+</header>
+
+<main>
+  <section class="col left">
+    <div class="panel">
+      <h2>Inject a fault</h2>
+      <p class="hint">Pick a failure. Alerts fire from real PromQL rules, then the crew takes over on its own.</p>
+      <div id="scenarios" class="scenarios"></div>
+    </div>
+    <div class="panel">
+      <h2>Fleet <span class="muted" id="fleet-meta"></span></h2>
+      <div id="racks" class="racks"></div>
+      <div class="legend"><span class="dot ok"></span>healthy <span class="dot warn"></span>warning <span class="dot crit"></span>critical <span class="dot drained"></span>drained</div>
+    </div>
+  </section>
+
+  <section class="col center">
+    <div class="panel">
+      <h2>Incidents</h2>
+      <div id="incidents" class="incidents"><p class="hint">No incidents yet. Inject a fault on the left.</p></div>
+    </div>
+    <div class="panel grow" id="detail-panel">
+      <div id="detail"><p class="hint">Select an incident to watch the crew work: triage, parallel investigation, plan, guard verdicts, execution, verification and the postmortem.</p></div>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="panel">
+      <h2>Firing alerts <span class="muted" id="alert-count"></span></h2>
+      <div id="alerts" class="alerts"></div>
+    </div>
+    <div class="panel">
+      <h2>Ground-truth grader</h2>
+      <p class="hint">Hidden from the agents. Grades each injected fault against the twin's real state.</p>
+      <div id="grades"></div>
+    </div>
+    <div class="panel">
+      <h2>Tickets</h2>
+      <div id="tickets" class="hint">None</div>
+    </div>
+  </section>
+</main>
+
+<dialog id="modal">
+  <form method="dialog"><button class="close" aria-label="Close">✕</button></form>
+  <div id="modal-body"></div>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

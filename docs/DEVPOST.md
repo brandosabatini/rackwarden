@@ -72,7 +72,7 @@ stays in memory for your workspace only and is never stored or logged).
   that the console verifies live.
 * **Degraded mode**: if the API fails, the budget runs out or the model refuses, the same incident continues
   with deterministic runbooks through the same guard and verifier.
-* **75 automated tests** (PromQL, ledger tampering, every guard rule, every scenario, the LLM loop against a
+* **76 automated tests** (PromQL, ledger tampering, every guard rule, every scenario, the LLM loop against a
   scripted client double, end to end through the API and SSE) and an evaluation harness graded by hidden ground truth.
 
 ## Challenges we ran into
